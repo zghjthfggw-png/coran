@@ -21,7 +21,8 @@ audio{width:100%}
 <p><small>Texte, traduction (Hamidullah) et récitation (Alafasy) fournis par alquran.cloud.</small></p>
 <script>
 const c=document.getElementById("c"),API="https://api.alquran.cloud/v1/";
-let liste=[];
+let liste=[],aller=null;
+const lu=()=>{try{const m=JSON.parse(localStorage.getItem("marque"));return m&&m.s&&m.v?m:null}catch(e){return null}};
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function lire(u){const r=await fetch(API+u);if(!r.ok)throw 0;return (await r.json()).data}
 function erreur(f){c.replaceChildren(el("p","Impossible de charger. Vérifie ta connexion."));const b=el("button","Réessayer");b.onclick=f;c.append(b)}
@@ -34,6 +35,8 @@ async function accueil(){
   const montrer=()=>{z.replaceChildren(...liste.filter(s=>(s.number+" "+s.englishName+" "+s.name).toLowerCase().includes(q.value.toLowerCase())).map(s=>{
     const b=el("button",s.number+". "+s.englishName+" — "+s.name,"s");b.onclick=()=>location.hash=s.number;return b}))};
   q.oninput=montrer;c.replaceChildren(q,z);montrer();
+  const m=lu();
+  if(m){const b=el("button","🔖 Reprendre : sourate "+m.s+", verset "+m.v,"s");b.onclick=()=>{aller=m.v;location.hash=m.s};c.prepend(b)}
 }
 async function sourate(n){
   c.textContent="Chargement…";
@@ -46,9 +49,13 @@ async function sourate(n){
   ar.ayahs.forEach((a,i)=>{
     const v=el("div",null,"v"),t=el("p",a.text,"ar");t.dir="rtl";t.lang="ar";
     const s=el("audio");s.controls=true;s.preload="none";s.src=son.ayahs[i].audio;
-    v.append(t,el("p",a.numberInSurah+". "+fr.ayahs[i].text),s);c.append(v);
+    v.id="v"+a.numberInSurah;
+    const k=el("button","🔖 Marquer ce verset");
+    k.onclick=()=>{try{localStorage.setItem("marque",JSON.stringify({s:n,v:a.numberInSurah}));k.textContent="✅ Verset marqué"}catch(e){k.textContent="Impossible d’enregistrer"}};
+    v.append(t,el("p",a.numberInSurah+". "+fr.ayahs[i].text),s,k);c.append(v);
   });
   scrollTo(0,0);
+  if(aller){const x=document.getElementById("v"+aller);aller=null;if(x)x.scrollIntoView()}
 }
 const page=()=>location.hash.length>1?sourate(location.hash.slice(1)):accueil();
 onhashchange=page;page();
